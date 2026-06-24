@@ -531,17 +531,6 @@ function SectionLetter({
           </button>
         </>
       )}
-            <p className="mt-8 text-right font-script text-2xl text-rose">— Forever yours 💕</p>
-          </div>
-
-          <button
-            onClick={share}
-            className="z-10 mt-6 rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display font-bold text-background shadow-lg transition hover:scale-105"
-          >
-            Share This Surprise 🎁
-          </button>
-        </>
-      )}
     </section>
   );
 }
