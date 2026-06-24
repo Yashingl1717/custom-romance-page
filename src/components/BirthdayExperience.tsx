@@ -323,17 +323,25 @@ function SectionBouquet({ onNext }: { onNext: () => void }) {
 
 /* ============ 6 — Photos / Memories album swipe stack ============ */
 function SectionPhotos({
-  photos, onNext,
+  photos: initial, onNext,
 }: { photos: { url: string; caption: string }[]; onNext: () => void }) {
-  const items = photos.length
-    ? photos
-    : Array.from({ length: 5 }, (_, i) => ({ url: "", caption: `Our Memory ${i + 1}` }));
+  const [items, setItems] = useState<{ url: string; caption: string }[]>(
+    initial.length ? initial : Array.from({ length: 5 }, (_, i) => ({ url: "", caption: `Our Memory ${i + 1}` })),
+  );
   const [order, setOrder] = useState(items.map((_, i) => i));
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [editing, setEditing] = useState(false);
   const startRef = useRef<{ x: number; y: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingIdx, setPendingIdx] = useState<number | null>(null);
 
-  // re-sync when items change
-  useEffect(() => { setOrder(items.map((_, i) => i)); /* eslint-disable-next-line */ }, [items.length]);
+  const persist = (next: { url: string; caption: string }[]) => {
+    const current = loadConfig();
+    saveConfig({ ...current, photos: next.filter((p) => p.url || p.caption.trim()) });
+    window.dispatchEvent(new Event("storage"));
+  };
+
+  useEffect(() => { setOrder(items.map((_, i) => i)); }, [items.length]);
 
   const swipe = () => {
     setOrder((o) => [...o.slice(1), o[0]]);
@@ -342,6 +350,7 @@ function SectionPhotos({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (editing) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     startRef.current = { x: e.clientX, y: e.clientY };
     setDrag({ x: 0, y: 0 });
@@ -356,17 +365,85 @@ function SectionPhotos({
     else { setDrag(null); startRef.current = null; }
   };
 
+  const handleFile = (file: File, idx: number) => {
+    if (!file.type.startsWith("image/")) { toast.error("Pick an image file"); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const next = [...items];
+      next[idx] = { ...next[idx], url: String(reader.result) };
+      setItems(next);
+      persist(next);
+      toast.success("Photo added 💕");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const triggerUpload = (idx: number) => {
+    setPendingIdx(idx);
+    fileInputRef.current?.click();
+  };
+
+  const removePhoto = (idx: number) => {
+    const next = [...items];
+    next[idx] = { ...next[idx], url: "" };
+    setItems(next);
+    persist(next);
+  };
+
+  const updateCaption = (idx: number, caption: string) => {
+    const next = [...items];
+    next[idx] = { ...next[idx], caption };
+    setItems(next);
+    persist(next);
+  };
+
+  const addSlot = () => {
+    if (items.length >= 10) { toast.error("Max 10 photos"); return; }
+    const next = [...items, { url: "", caption: `Our Memory ${items.length + 1}` }];
+    setItems(next);
+    persist(next);
+  };
+
   return (
     <section
       className="page-section flex flex-col items-center justify-center px-4 py-8"
       style={{ background: "linear-gradient(180deg, #1a0520 0%, #2a0a35 100%)" }}
     >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && pendingIdx !== null) handleFile(file, pendingIdx);
+          e.target.value = "";
+        }}
+      />
+
       <h2 className="z-10 mb-1 text-center font-display text-3xl text-rose md:text-5xl">
         Here is your next surprise 🎁
       </h2>
-      <p className="z-10 mb-6 text-center font-script text-2xl text-blush">Swipe through our moments</p>
+      <p className="z-10 mb-4 text-center font-script text-2xl text-blush">Swipe through our moments</p>
 
-      <div className="relative z-10 h-[360px] w-[280px] sm:h-[420px] sm:w-[320px]">
+      <div className="z-10 mb-3 flex flex-wrap items-center justify-center gap-2">
+        <button
+          onClick={() => setEditing((v) => !v)}
+          className={`rounded-full border border-rose px-4 py-1.5 text-xs transition ${editing ? "bg-rose text-background" : "text-rose hover:bg-rose/10"}`}
+        >
+          {editing ? "Done editing" : "✎ Edit photos"}
+        </button>
+        {editing && (
+          <button
+            onClick={addSlot}
+            className="rounded-full border border-accent px-4 py-1.5 text-xs text-accent hover:bg-accent/10"
+          >
+            + Add slot
+          </button>
+        )}
+      </div>
+
+      <div className="relative z-10 h-[380px] w-[280px] sm:h-[440px] sm:w-[320px]">
         {order.map((idx, stackPos) => {
           const total = order.length;
           const isTop = stackPos === 0;
@@ -388,19 +465,46 @@ function SectionPhotos({
                 transform: dragTransform,
                 transition: drag && isTop ? "none" : "transform 0.45s cubic-bezier(.2,.8,.2,1)",
                 zIndex: total - depth,
-                opacity: 1,
-                cursor: isTop ? "grab" : "default",
+                cursor: isTop && !editing ? "grab" : "default",
                 touchAction: "none",
               } as CSSProperties}
             >
-              <div className="h-[260px] w-full overflow-hidden bg-secondary sm:h-[320px]">
+              <div className="relative h-[260px] w-full overflow-hidden bg-secondary sm:h-[320px]">
                 {p.url ? (
                   <img src={p.url} alt={p.caption} className="h-full w-full object-cover" draggable={false} />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-6xl text-rose">💖</div>
+                  <button
+                    type="button"
+                    onClick={() => isTop && triggerUpload(idx)}
+                    className="flex h-full w-full flex-col items-center justify-center gap-2 text-rose"
+                  >
+                    <span className="text-6xl">📷</span>
+                    {isTop && <span className="text-xs">Tap to add photo</span>}
+                  </button>
+                )}
+                {isTop && editing && p.url && (
+                  <div className="absolute right-2 top-2 flex gap-1">
+                    <button
+                      onClick={() => triggerUpload(idx)}
+                      className="rounded-full bg-background/80 px-2 py-1 text-[10px] text-rose backdrop-blur"
+                    >Replace</button>
+                    <button
+                      onClick={() => removePhoto(idx)}
+                      className="rounded-full bg-background/80 px-2 py-1 text-[10px] text-rose backdrop-blur"
+                    >Remove</button>
+                  </div>
                 )}
               </div>
-              <p className="mt-3 text-center font-script text-xl text-[#3a2410]">{p.caption}</p>
+              {isTop && editing ? (
+                <input
+                  value={p.caption}
+                  onChange={(e) => updateCaption(idx, e.target.value)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="mt-3 w-full bg-transparent text-center font-script text-xl text-[#3a2410] outline-none"
+                />
+              ) : (
+                <p className="mt-3 text-center font-script text-xl text-[#3a2410]">{p.caption}</p>
+              )}
             </div>
           );
         })}
@@ -500,27 +604,51 @@ function SectionLetter({
         <>
           <div
             className="relative z-10 w-full max-w-[440px] animate-[fade-in_0.6s_ease-out]"
-            style={{ aspectRatio: "896/1216" }}
+            style={{ aspectRatio: "896/1216", transform: "rotate(-4deg)" }}
           >
             <img
               src={parchmentImg}
               alt=""
               aria-hidden
-              className="pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)]"
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_25px_50px_rgba(0,0,0,0.7)]"
             />
-            <div className="absolute left-[14%] right-[14%] top-[12%] bottom-[10%] overflow-y-auto">
-              <h3 className="mb-3 text-center font-script text-4xl text-[#2a1a08]">Love</h3>
-              <p className="whitespace-pre-line font-script text-lg leading-relaxed text-[#3a2410] md:text-xl">
+            {/* rose petal pin */}
+            <div
+              aria-hidden
+              className="absolute z-10"
+              style={{
+                left: "22%",
+                top: "4%",
+                width: "22%",
+                height: "14%",
+                background: "radial-gradient(ellipse at 35% 30%, #ff8a8a 0%, #d8222a 45%, #7a0a10 100%)",
+                borderRadius: "60% 40% 55% 45% / 70% 60% 40% 30%",
+                transform: "rotate(-18deg)",
+                boxShadow: "inset -6px -8px 14px rgba(0,0,0,0.45), 0 6px 14px rgba(0,0,0,0.5)",
+              }}
+            />
+            <div className="absolute left-[12%] right-[12%] top-[10%] bottom-[8%] flex flex-col overflow-y-auto">
+              <h3
+                className="mb-2 text-center font-script text-6xl text-[#1a0f06]"
+                style={{ fontStyle: "italic", letterSpacing: "0.02em" }}
+              >
+                Love
+              </h3>
+              <p className="whitespace-pre-line font-script text-lg leading-snug text-[#3a2410] md:text-xl">
                 {letter}
               </p>
               {extra && (
-                <p className="mt-4 border-t border-[#8b6f47]/40 pt-3 font-script text-base italic text-[#5a3418]">
+                <p className="mt-3 font-script text-base italic text-[#5a3418]">
                   {extra}
                 </p>
               )}
-              <p className="mt-6 text-right font-script text-2xl text-[#7a1a1a]">— Forever yours 💕</p>
+              <div className="mt-auto pt-6 text-center">
+                <p className="font-script text-3xl italic text-[#2a1a08]" style={{ letterSpacing: "0.05em" }}>
+                  {name}
+                </p>
+                <p className="mt-1 text-2xl text-[#7a1a1a]">♡</p>
+              </div>
             </div>
-            <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-5xl drop-shadow-lg">🌹</span>
           </div>
 
           <button
