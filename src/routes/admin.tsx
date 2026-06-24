@@ -119,20 +119,53 @@ function Admin() {
 
         <div className="space-y-3">
           <h2 className="font-display text-2xl text-accent">Photos</h2>
+          <p className="text-xs text-muted-foreground">Upload from device or paste a URL. Up to 5 photos.</p>
           {photos.slice(0, 5).map((p, i) => (
-            <div key={i} className="grid gap-2 rounded-xl border border-border p-3 md:grid-cols-2">
-              <input
-                placeholder={`Photo ${i + 1} URL`}
-                value={p.url}
-                onChange={(e) => updatePhoto(i, "url", e.target.value)}
-                className="input-field"
-              />
+            <div key={i} className="space-y-2 rounded-xl border border-border p-3">
+              <div className="flex items-center gap-3">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                  {p.url ? (
+                    <img src={p.url} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-2xl text-rose/60">💖</div>
+                  )}
+                </div>
+                <div className="flex-1 space-y-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => updatePhoto(i, "url", String(reader.result));
+                      reader.readAsDataURL(file);
+                    }}
+                    className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-rose file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-background"
+                  />
+                  <input
+                    placeholder={`Or paste image URL`}
+                    value={p.url.startsWith("data:") ? "" : p.url}
+                    onChange={(e) => updatePhoto(i, "url", e.target.value)}
+                    className="input-field text-sm"
+                  />
+                </div>
+              </div>
               <input
                 placeholder="Caption"
                 value={p.caption}
                 onChange={(e) => updatePhoto(i, "caption", e.target.value)}
                 className="input-field"
               />
+              {p.url && (
+                <button
+                  type="button"
+                  onClick={() => updatePhoto(i, "url", "")}
+                  className="text-xs text-rose underline"
+                >
+                  Remove image
+                </button>
+              )}
             </div>
           ))}
         </div>
