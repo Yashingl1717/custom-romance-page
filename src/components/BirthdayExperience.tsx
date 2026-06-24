@@ -6,6 +6,7 @@ import { playHappyBirthday } from "@/lib/happy-birthday-audio";
 import { FloatingPetals } from "@/components/FloatingPetals";
 import cakeImg from "@/assets/cake.png";
 import bouquetImg from "@/assets/bouquet.png";
+import parchmentImg from "@/assets/parchment.png";
 
 const PAGE_COUNT = 8;
 
