@@ -498,14 +498,39 @@ function SectionLetter({
         </button>
       ) : (
         <>
-          <div className="parchment burning-edges relative z-10 h-[72vh] max-h-[760px] w-full max-w-md overflow-y-auto rounded-lg px-8 py-12 animate-[fade-in_0.6s_ease-out]">
-            <span className="absolute right-4 top-3 text-3xl">🪶</span>
-            <p className="whitespace-pre-line font-script text-xl leading-relaxed md:text-2xl">{letter}</p>
-            {extra && (
-              <p className="mt-6 border-t border-[#8b6f47]/40 pt-4 font-script text-lg italic text-[#5a3418]">
-                {extra}
+          <div
+            className="relative z-10 w-full max-w-[440px] animate-[fade-in_0.6s_ease-out]"
+            style={{ aspectRatio: "896/1216" }}
+          >
+            <img
+              src={parchmentImg}
+              alt=""
+              aria-hidden
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)]"
+            />
+            <div className="absolute left-[14%] right-[14%] top-[12%] bottom-[10%] overflow-y-auto">
+              <h3 className="mb-3 text-center font-script text-4xl text-[#2a1a08]">Love</h3>
+              <p className="whitespace-pre-line font-script text-lg leading-relaxed text-[#3a2410] md:text-xl">
+                {letter}
               </p>
-            )}
+              {extra && (
+                <p className="mt-4 border-t border-[#8b6f47]/40 pt-3 font-script text-base italic text-[#5a3418]">
+                  {extra}
+                </p>
+              )}
+              <p className="mt-6 text-right font-script text-2xl text-[#7a1a1a]">— Forever yours 💕</p>
+            </div>
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-5xl drop-shadow-lg">🌹</span>
+          </div>
+
+          <button
+            onClick={share}
+            className="z-10 mt-6 rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display font-bold text-background shadow-lg transition hover:scale-105"
+          >
+            Share This Surprise 🎁
+          </button>
+        </>
+      )}
             <p className="mt-8 text-right font-script text-2xl text-rose">— Forever yours 💕</p>
           </div>
 
