@@ -386,9 +386,9 @@ function SectionTeaser({ onNext }: { onNext: () => void }) {
       <p className="z-10 mt-6 text-muted-foreground">Click below to reveal it</p>
       <button
         onClick={onNext}
-        className="heartbeat z-10 mt-8 rounded-full bg-gradient-to-r from-rose to-accent px-10 py-4 font-display text-xl font-bold text-background shadow-[0_0_30px_var(--rose)] transition hover:scale-110"
+        className="z-10 mt-8 rounded-full bg-gradient-to-r from-rose to-accent px-10 py-4 font-display text-xl font-bold text-background shadow-[0_0_30px_var(--rose)] transition hover:scale-110"
       >
-        Reveal ↓
+        <span className="heartbeat inline-block">Reveal ↓</span>
       </button>
     </section>
   );
