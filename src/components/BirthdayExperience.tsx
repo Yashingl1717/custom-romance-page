@@ -604,27 +604,51 @@ function SectionLetter({
         <>
           <div
             className="relative z-10 w-full max-w-[440px] animate-[fade-in_0.6s_ease-out]"
-            style={{ aspectRatio: "896/1216" }}
+            style={{ aspectRatio: "896/1216", transform: "rotate(-4deg)" }}
           >
             <img
               src={parchmentImg}
               alt=""
               aria-hidden
-              className="pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)]"
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_25px_50px_rgba(0,0,0,0.7)]"
             />
-            <div className="absolute left-[14%] right-[14%] top-[12%] bottom-[10%] overflow-y-auto">
-              <h3 className="mb-3 text-center font-script text-4xl text-[#2a1a08]">Love</h3>
-              <p className="whitespace-pre-line font-script text-lg leading-relaxed text-[#3a2410] md:text-xl">
+            {/* rose petal pin */}
+            <div
+              aria-hidden
+              className="absolute z-10"
+              style={{
+                left: "22%",
+                top: "4%",
+                width: "22%",
+                height: "14%",
+                background: "radial-gradient(ellipse at 35% 30%, #ff8a8a 0%, #d8222a 45%, #7a0a10 100%)",
+                borderRadius: "60% 40% 55% 45% / 70% 60% 40% 30%",
+                transform: "rotate(-18deg)",
+                boxShadow: "inset -6px -8px 14px rgba(0,0,0,0.45), 0 6px 14px rgba(0,0,0,0.5)",
+              }}
+            />
+            <div className="absolute left-[12%] right-[12%] top-[10%] bottom-[8%] flex flex-col overflow-y-auto">
+              <h3
+                className="mb-2 text-center font-script text-6xl text-[#1a0f06]"
+                style={{ fontStyle: "italic", letterSpacing: "0.02em" }}
+              >
+                Love
+              </h3>
+              <p className="whitespace-pre-line font-script text-lg leading-snug text-[#3a2410] md:text-xl">
                 {letter}
               </p>
               {extra && (
-                <p className="mt-4 border-t border-[#8b6f47]/40 pt-3 font-script text-base italic text-[#5a3418]">
+                <p className="mt-3 font-script text-base italic text-[#5a3418]">
                   {extra}
                 </p>
               )}
-              <p className="mt-6 text-right font-script text-2xl text-[#7a1a1a]">— Forever yours 💕</p>
+              <div className="mt-auto pt-6 text-center">
+                <p className="font-script text-3xl italic text-[#2a1a08]" style={{ letterSpacing: "0.05em" }}>
+                  {name}
+                </p>
+                <p className="mt-1 text-2xl text-[#7a1a1a]">♡</p>
+              </div>
             </div>
-            <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-5xl drop-shadow-lg">🌹</span>
           </div>
 
           <button
