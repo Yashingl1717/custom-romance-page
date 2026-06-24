@@ -95,6 +95,17 @@
   user-select: none;
 }
 
+@keyframes page-enter {
+  0% { opacity: 0; transform: translateY(28px) scale(0.98); filter: blur(8px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.page-enter { animation: page-enter 0.65s ease-out both; }
+.page-section {
+  min-height: 100svh;
+  position: relative;
+  overflow: hidden;
+}
+
 /* ===== Burning scroll ===== */
 @keyframes fire-flicker {
   0%, 100% {
@@ -215,9 +226,39 @@
   background: #fdfaf3;
   padding: 12px 12px 40px;
   box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  transform: rotate(var(--polaroid-rotate, 0deg));
+  opacity: 0;
   transition: transform 0.3s ease;
 }
 .polaroid:hover { transform: scale(1.05) rotate(0deg) !important; z-index: 10; }
+
+@keyframes photo-drop {
+  0% { opacity: 0; transform: translateY(-70px) rotate(-18deg) scale(0.72); }
+  70% { opacity: 1; transform: translateY(10px) rotate(calc(var(--polaroid-rotate, 0deg) + 2deg)) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--polaroid-rotate, 0deg)) scale(1); }
+}
+@keyframes photo-swing {
+  0% { opacity: 0; transform: translateX(-80px) rotate(-24deg) scale(0.8); }
+  100% { opacity: 1; transform: translateX(0) rotate(var(--polaroid-rotate, 0deg)) scale(1); }
+}
+@keyframes photo-zoom {
+  0% { opacity: 0; transform: scale(0.35) rotate(18deg); }
+  65% { opacity: 1; transform: scale(1.08) rotate(calc(var(--polaroid-rotate, 0deg) - 2deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--polaroid-rotate, 0deg)); }
+}
+@keyframes photo-rise {
+  0% { opacity: 0; transform: translateY(80px) rotate(20deg) scale(0.78); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--polaroid-rotate, 0deg)) scale(1); }
+}
+@keyframes photo-flip {
+  0% { opacity: 0; transform: perspective(700px) rotateY(80deg) rotate(var(--polaroid-rotate, 0deg)); }
+  100% { opacity: 1; transform: perspective(700px) rotateY(0) rotate(var(--polaroid-rotate, 0deg)); }
+}
+.photo-pop-1 { animation: photo-drop 0.75s ease-out 0.15s both; }
+.photo-pop-2 { animation: photo-swing 0.75s ease-out 0.45s both; }
+.photo-pop-3 { animation: photo-zoom 0.75s ease-out 0.75s both; }
+.photo-pop-4 { animation: photo-rise 0.75s ease-out 1.05s both; }
+.photo-pop-5 { animation: photo-flip 0.75s ease-out 1.35s both; }
 
 /* ===== Scroll snap ===== */
 .snap-container {

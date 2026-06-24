@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useBdayConfig } from "@/lib/use-bday-config";
 import { playHappyBirthday } from "@/lib/happy-birthday-audio";
@@ -343,7 +343,7 @@ function SectionPhotos({
               key={i}
               onClick={() => p.url && setLightbox(p.url)}
               className={`polaroid photo-pop-${i + 1} block`}
-              style={{ "--polaroid-rotate": `${rot}deg` } as React.CSSProperties}
+              style={{ "--polaroid-rotate": `${rot}deg` } as CSSProperties}
             >
               <div className="h-32 w-32 overflow-hidden bg-secondary sm:h-36 sm:w-36 md:h-40 md:w-40">
                 {p.url ? (
@@ -376,7 +376,7 @@ function SectionPhotos({
 function SectionTeaser({ onNext }: { onNext: () => void }) {
   return (
     <section
-      className="snap-section flex flex-col items-center justify-center px-4 text-center"
+      className="page-section flex flex-col items-center justify-center px-4 text-center"
       style={{ background: "radial-gradient(ellipse at center, #2a0a35 0%, #0d020f 100%)" }}
     >
       <p className="z-10 font-script text-3xl text-blush md:text-4xl">Coming up next…</p>
