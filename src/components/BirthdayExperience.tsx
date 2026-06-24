@@ -1,15 +1,18 @@
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useBdayConfig } from "@/lib/use-bday-config";
+import { saveConfig, loadConfig } from "@/lib/bday-config";
 import { playHappyBirthday } from "@/lib/happy-birthday-audio";
 import { FloatingPetals } from "@/components/FloatingPetals";
+import cakeImg from "@/assets/cake.png";
+import bouquetImg from "@/assets/bouquet.png";
 
 const PAGE_COUNT = 8;
 
 export function BirthdayExperience() {
   const cfg = useBdayConfig();
   const [page, setPage] = useState(0);
-  const [unlocked, setUnlocked] = useState(1); // how many sections user has unlocked
+  const [unlocked, setUnlocked] = useState(1);
 
   const goTo = (i: number) => {
     setUnlocked((u) => Math.max(u, i + 1));
@@ -17,7 +20,7 @@ export function BirthdayExperience() {
   };
 
   const pages = [
-    <SectionTap key="tap" onNext={() => goTo(1)} />,
+    <SectionTap key="tap" name={cfg.name} onNext={() => goTo(1)} />,
     <SectionAsk key="ready" question="Are you ready for your surprise?" onYes={() => goTo(2)} />,
     <SectionAsk key="sure" question="Wait… are you REALLY sure you're ready? 💖" onYes={() => goTo(3)} />,
     <SectionBirthday key="birthday" active={page === 3} name={cfg.name} onNext={() => goTo(4)} />,
@@ -31,7 +34,6 @@ export function BirthdayExperience() {
     <main className="relative min-h-[100svh] overflow-hidden bg-background">
       <FloatingPetals />
 
-      {/* dot nav — only show unlocked */}
       <nav className="fixed right-4 top-1/2 z-40 -translate-y-1/2 space-y-3">
         {Array.from({ length: PAGE_COUNT }, (_, i) => (
           <button
@@ -53,42 +55,87 @@ export function BirthdayExperience() {
   );
 }
 
-/* ============ 1 — Tap to start ============ */
-function SectionTap({ onNext }: { onNext: () => void }) {
+/* ============ 1 — Tap to start (with editable name) ============ */
+function SectionTap({ name, onNext }: { name: string; onNext: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  useEffect(() => setValue(name), [name]);
+
+  const saveName = () => {
+    const next = value.trim() || "My Love";
+    const current = loadConfig();
+    saveConfig({ ...current, name: next });
+    window.dispatchEvent(new Event("storage"));
+    setEditing(false);
+    toast.success("Name saved 💕");
+  };
+
   return (
     <section
       className="page-section flex items-center justify-center px-4"
       style={{ background: "radial-gradient(ellipse at center, #2a0a35 0%, #0d020f 100%)" }}
     >
-      <button
-        onClick={onNext}
-        className="group relative z-10 flex flex-col items-center gap-6 text-center"
-      >
+      <div className="relative z-10 flex flex-col items-center gap-6 text-center">
         <span className="heartbeat text-6xl">💝</span>
         <h1 className="font-display text-4xl font-bold text-rose md:text-6xl drop-shadow-[0_0_18px_var(--rose)]">
           Tap Here
         </h1>
         <p className="font-script text-2xl text-blush md:text-3xl">There is a surprise for you ✨</p>
-        <span className="mt-4 rounded-full border border-rose px-6 py-2 text-sm uppercase tracking-widest text-rose transition group-hover:bg-rose group-hover:text-background">
-          Tap anywhere
-        </span>
-      </button>
+
+        {/* editable name */}
+        <div className="mt-2 flex flex-col items-center gap-2">
+          <span className="text-xs uppercase tracking-widest text-muted-foreground">For…</span>
+          {editing ? (
+            <div className="flex items-center gap-2">
+              <input
+                autoFocus
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && saveName()}
+                className="rounded-md border border-rose bg-background/60 px-3 py-2 text-center font-script text-2xl text-rose outline-none"
+              />
+              <button onClick={saveName} className="rounded-full bg-rose px-3 py-2 text-sm text-background">Save</button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setEditing(true)}
+              className="font-script text-3xl text-blush underline decoration-rose/50 underline-offset-4"
+              title="Tap to edit name"
+            >
+              {name} ✎
+            </button>
+          )}
+        </div>
+
+        <button
+          onClick={onNext}
+          className="mt-4 rounded-full bg-rose px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_25px_var(--rose)] transition hover:scale-105"
+        >
+          Tap to begin →
+        </button>
+      </div>
     </section>
   );
 }
 
-/* ============ 2 & 3 — Ask "are you ready?" ============ */
-function SectionAsk({
-  question,
-  onYes,
-}: { question: string; onYes: () => void }) {
-  const [noClicked, setNoClicked] = useState(false);
-  const rejectNo = () => {
-    setNoClicked(true);
-    toast("No option cancelled 😄 Try YES.");
+/* ============ 2 & 3 — Ask "are you ready?" with roaming NO ============ */
+function SectionAsk({ question, onYes }: { question: string; onYes: () => void }) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const dodge = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const x = (Math.random() - 0.5) * Math.min(w * 0.7, 500);
+    const y = (Math.random() - 0.5) * Math.min(h * 0.5, 350);
+    setPos({ x, y });
   };
+
   return (
     <section
+      ref={containerRef}
       className="page-section flex flex-col items-center justify-center px-4"
       style={{ background: "linear-gradient(180deg, #1a0520 0%, #3a0b4a 100%)" }}
     >
@@ -103,24 +150,26 @@ function SectionAsk({
           YES 💖
         </button>
         <button
-          onClick={rejectNo}
-          className="rounded-full border border-rose px-6 py-3 text-sm text-rose transition hover:bg-rose/10"
+          onMouseEnter={dodge}
+          onFocus={dodge}
+          onTouchStart={(e) => { e.preventDefault(); dodge(); }}
+          onClick={dodge}
+          style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+          className="rounded-full border border-rose px-6 py-3 text-sm text-rose transition-transform duration-300 hover:bg-rose/10"
         >
-          {noClicked ? "No cancelled" : "No"}
+          No
         </button>
       </div>
       <p className="z-10 mt-10 text-center text-sm text-muted-foreground">
-        {noClicked ? "Bachna nahi hai… YES hi karna padega 💕" : "(psst… there's only one right answer)"}
+        (psst… No bhaag raha hai 😄)
       </p>
     </section>
   );
 }
 
-/* ============ 4 — Banner "Happy Birthday" + Cake ============ */
+/* ============ 4 — Banner "Happy Birthday" + REAL Cake image ============ */
 function SectionBirthday({
-  active,
-  name,
-  onNext,
+  active, name, onNext,
 }: { active: boolean; name: string; onNext: () => void }) {
   const [blown, setBlown] = useState(false);
   const [played, setPlayed] = useState(false);
@@ -133,20 +182,19 @@ function SectionBirthday({
   }, [active, played]);
 
   const confetti = useMemo(
-    () =>
-      Array.from({ length: 30 }, (_, i) => ({
-        id: i,
-        left: Math.random() * 100,
-        duration: 4 + Math.random() * 6,
-        delay: Math.random() * 5,
-        color: ["#ff69b4", "#ffd700", "#ffb7d5", "#fff"][i % 4],
-      })),
+    () => Array.from({ length: 30 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      duration: 4 + Math.random() * 6,
+      delay: Math.random() * 5,
+      color: ["#ff69b4", "#ffd700", "#ffb7d5", "#fff"][i % 4],
+    })),
     [],
   );
 
   return (
     <section
-      className="page-section flex flex-col items-center justify-center px-4 py-4 sm:py-6"
+      className="page-section flex flex-col items-center justify-start px-4 py-4 sm:py-6"
       style={{ background: "linear-gradient(180deg, #2a0a35 0%, #1a0520 100%)" }}
     >
       {confetti.map((c) => (
@@ -176,19 +224,11 @@ function SectionBirthday({
               <stop offset="100%" stopColor="#ffd700" />
             </linearGradient>
           </defs>
-          {/* strings attaching to top corners */}
           <path d="M10 10 Q 150 80 300 70 Q 450 80 590 10" stroke="#ffd700" strokeWidth="2" fill="none" />
-          {/* banner cloth with drooping ends */}
-          <path
-            d="M40 30 Q 300 130 560 30 L 560 110 Q 300 200 40 110 Z"
-            fill="url(#bannerGrad)"
-            stroke="#ffd700"
-            strokeWidth="3"
-          />
-          {/* drooping triangle ends */}
+          <path d="M40 30 Q 300 130 560 30 L 560 110 Q 300 200 40 110 Z"
+                fill="url(#bannerGrad)" stroke="#ffd700" strokeWidth="3" />
           <path d="M40 30 L 20 70 L 40 80 Z" fill="#b81d6f" />
           <path d="M560 30 L 580 70 L 560 80 Z" fill="#b81d6f" />
-          {/* text along curve */}
           <path id="bannerArc" d="M 60 70 Q 300 150 540 70" fill="transparent" />
           <text fontSize="44" fontFamily="Playfair Display, serif" fontWeight="900" fill="url(#goldText)">
             <textPath href="#bannerArc" startOffset="50%" textAnchor="middle">
@@ -201,52 +241,48 @@ function SectionBirthday({
         </h3>
       </div>
 
-      {/* BIG cake */}
-      <svg viewBox="0 0 300 300" className="z-10 mt-1 h-[42vh] min-h-72 w-auto max-w-[92vw] md:h-[48vh]">
-        {/* candles */}
-        {!blown && (
-          <g>
-            {[115, 150, 185].map((x, i) => (
-              <g key={i}>
-                <rect x={x - 5} y={36} width="10" height="42" fill="#fff" stroke="#ff69b4" />
-                <ellipse className="flame" cx={x} cy={30} rx="7" ry="14" fill="#ffd700" />
-                <ellipse className="flame" cx={x} cy={27} rx="4" ry="8" fill="#ff6a00" />
-              </g>
-            ))}
-          </g>
-        )}
-        {blown &&
-          [115, 150, 185].map((x, i) => (
-            <circle key={i} className="smoke" cx={x} cy={40} r="10" fill="#aaa" opacity="0.7" />
+      {/* BIG real cake with overlaid candles */}
+      <div className="relative z-10 mt-2 flex items-end justify-center" style={{ height: "min(58vh, 560px)" }}>
+        <img
+          src={cakeImg}
+          alt="Birthday cake"
+          loading="lazy"
+          className="cake-sway h-full w-auto object-contain drop-shadow-[0_18px_30px_rgba(255,105,180,0.35)]"
+        />
+        {/* candle overlay */}
+        <div className="pointer-events-none absolute left-1/2 top-0 flex -translate-x-1/2 items-end gap-3 sm:gap-5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="relative flex flex-col items-center">
+              {!blown && (
+                <>
+                  <span className="flame block h-6 w-3 rounded-full" style={{
+                    background: "radial-gradient(circle at 50% 70%, #fff8b0 0%, #ffd700 35%, #ff6a00 75%, transparent 100%)",
+                    boxShadow: "0 0 18px #ff8a00, 0 0 30px #ffd700",
+                  }} />
+                  <span className="-mt-1 block h-1.5 w-px bg-[#3a2410]" />
+                </>
+              )}
+              {blown && (
+                <span className="smoke block h-6 w-6 rounded-full bg-white/40" />
+              )}
+              <span className="block h-10 w-2 rounded-sm" style={{
+                background: i === 1 ? "#ff69b4" : i === 0 ? "#ffd700" : "#fff",
+              }} />
+            </div>
           ))}
-        {/* top tier */}
-        <rect x="90" y="80" width="120" height="52" rx="4" fill="#ffb7d5" />
-        <path d="M90 87 Q108 101 126 87 T162 87 T196 87 T210 87 V80 H90 Z" fill="#fff" />
-        {/* middle tier */}
-        <rect x="55" y="138" width="190" height="62" rx="4" fill="#ff69b4" />
-        <path d="M55 145 Q76 160 98 145 T150 145 T202 145 T245 145 V138 H55 Z" fill="#fff8b0" />
-        {/* bottom tier */}
-        <rect x="18" y="208" width="264" height="74" rx="4" fill="#ffb7d5" />
-        <path d="M18 216 Q48 232 78 216 T132 216 T186 216 T238 216 T282 216 V208 H18 Z" fill="#fff" />
-        {/* sprinkles */}
-        {[45, 95, 150, 205, 255, 75, 130, 180, 230].map((x, i) => (
-          <circle key={i} cx={x} cy={238 + (i % 2) * 15} r="4" fill={["#ffd700", "#fff", "#ff69b4"][i % 3]} />
-        ))}
-      </svg>
+        </div>
+      </div>
 
       {!blown ? (
         <button
-          onClick={() => {
-            setBlown(true);
-            playHappyBirthday();
-          }}
-          className="z-10 rounded-full bg-rose px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_25px_var(--rose)] transition hover:scale-105"
+          onClick={() => { setBlown(true); playHappyBirthday(); }}
+          className="z-10 mt-4 rounded-full bg-rose px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_25px_var(--rose)] transition hover:scale-105"
         >
           Blow for your present 🎂
         </button>
       ) : (
-        <div className="z-10 flex flex-col items-center gap-4">
-          <p className="gold-sparkle font-display text-3xl font-bold">Wish granted ✨</p>
+        <div className="z-10 mt-4 flex flex-col items-center gap-3">
+          <p className="gold-sparkle font-display text-2xl font-bold">Wish granted ✨</p>
           <button
             onClick={onNext}
             className="rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_28px_var(--rose)] transition hover:scale-105"
@@ -259,44 +295,24 @@ function SectionBirthday({
   );
 }
 
-/* ============ 5 — Bouquet whole page ============ */
+/* ============ 5 — Bouquet (real image with mixed flowers) ============ */
 function SectionBouquet({ onNext }: { onNext: () => void }) {
   return (
     <section
-      className="page-section flex flex-col items-center justify-center px-4"
+      className="page-section flex flex-col items-center justify-center px-4 py-6"
       style={{ background: "radial-gradient(ellipse at bottom, #3a0b4a 0%, #1a0520 70%)" }}
     >
       <h2 className="z-10 mb-4 font-script text-4xl text-rose md:text-6xl">For You, My Love 🌹</h2>
 
-      <svg viewBox="0 0 360 420" className="z-10 h-[60vh] max-h-[520px] w-auto">
-        {/* stems */}
-        <path d="M180 400 Q120 280 80 180" stroke="#2d5a2d" strokeWidth="6" fill="none" />
-        <path d="M180 400 Q150 280 130 150" stroke="#2d5a2d" strokeWidth="6" fill="none" />
-        <path d="M180 400 Q180 280 180 130" stroke="#2d5a2d" strokeWidth="6" fill="none" />
-        <path d="M180 400 Q210 280 230 150" stroke="#2d5a2d" strokeWidth="6" fill="none" />
-        <path d="M180 400 Q240 280 280 180" stroke="#2d5a2d" strokeWidth="6" fill="none" />
-        {/* leaves */}
-        <ellipse cx="110" cy="260" rx="22" ry="9" fill="#3a7a3a" transform="rotate(-30 110 260)" />
-        <ellipse cx="250" cy="260" rx="22" ry="9" fill="#3a7a3a" transform="rotate(30 250 260)" />
-        <ellipse cx="150" cy="320" rx="20" ry="8" fill="#4a8a4a" transform="rotate(-20 150 320)" />
-        <ellipse cx="210" cy="320" rx="20" ry="8" fill="#4a8a4a" transform="rotate(20 210 320)" />
-        {/* roses */}
-        <BigRose cx={80} cy={170} color="#ffb7d5" />
-        <BigRose cx={130} cy={140} color="#e11d48" />
-        <BigRose cx={180} cy={120} color="#ff1f7a" />
-        <BigRose cx={230} cy={140} color="#ff69b4" />
-        <BigRose cx={280} cy={170} color="#ffb7d5" />
-        <BigRose cx={150} cy={210} color="#e11d48" />
-        <BigRose cx={210} cy={210} color="#ff69b4" />
-        {/* ribbon */}
-        <path d="M130 370 Q180 355 230 370 L 245 410 Q 180 388 115 410 Z" fill="#ffd700" />
-        <circle cx="180" cy="370" r="14" fill="#e6c200" />
-        <path d="M180 370 L 150 415" stroke="#ffd700" strokeWidth="10" fill="none" />
-        <path d="M180 370 L 210 415" stroke="#ffd700" strokeWidth="10" fill="none" />
-      </svg>
+      <img
+        src={bouquetImg}
+        alt="Bouquet"
+        loading="lazy"
+        className="z-10 h-[58vh] max-h-[560px] w-auto bouquet-float drop-shadow-[0_18px_40px_rgba(255,105,180,0.4)]"
+      />
 
       <p className="z-10 mt-4 max-w-xl text-center font-script text-2xl text-blush">
-        A whole bouquet, because flowers fade but my love for you never will 💕
+        Roses, lilies, tulips, peonies & sunshine — every flower says "I love you" 💕
       </p>
 
       <PageNextButton onClick={onNext} label="Photos surprise →" />
@@ -304,75 +320,107 @@ function SectionBouquet({ onNext }: { onNext: () => void }) {
   );
 }
 
-function BigRose({ cx, cy, color }: { cx: number; cy: number; color: string }) {
-  return (
-    <g>
-      <circle cx={cx} cy={cy} r="30" fill={color} />
-      <circle cx={cx - 8} cy={cy - 5} r="16" fill="rgba(0,0,0,0.18)" />
-      <circle cx={cx + 5} cy={cy + 3} r="12" fill="rgba(255,255,255,0.3)" />
-      <circle cx={cx} cy={cy} r="8" fill="rgba(0,0,0,0.3)" />
-      <circle cx={cx - 3} cy={cy - 2} r="3" fill="#fff" opacity="0.6" />
-    </g>
-  );
-}
-
-/* ============ 6 — Photos / Memories ============ */
+/* ============ 6 — Photos / Memories album swipe stack ============ */
 function SectionPhotos({
-  photos,
-  onNext,
+  photos, onNext,
 }: { photos: { url: string; caption: string }[]; onNext: () => void }) {
-  const [lightbox, setLightbox] = useState<string | null>(null);
   const items = photos.length
     ? photos
     : Array.from({ length: 5 }, (_, i) => ({ url: "", caption: `Our Memory ${i + 1}` }));
+  const [order, setOrder] = useState(items.map((_, i) => i));
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const startRef = useRef<{ x: number; y: number } | null>(null);
+
+  // re-sync when items change
+  useEffect(() => { setOrder(items.map((_, i) => i)); /* eslint-disable-next-line */ }, [items.length]);
+
+  const swipe = () => {
+    setOrder((o) => [...o.slice(1), o[0]]);
+    setDrag(null);
+    startRef.current = null;
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    startRef.current = { x: e.clientX, y: e.clientY };
+    setDrag({ x: 0, y: 0 });
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!startRef.current) return;
+    setDrag({ x: e.clientX - startRef.current.x, y: e.clientY - startRef.current.y });
+  };
+  const onPointerUp = () => {
+    if (!drag) return;
+    if (Math.abs(drag.x) > 110) swipe();
+    else { setDrag(null); startRef.current = null; }
+  };
+
   return (
     <section
-      className="page-section flex flex-col items-center justify-center px-4 py-10"
+      className="page-section flex flex-col items-center justify-center px-4 py-8"
       style={{ background: "linear-gradient(180deg, #1a0520 0%, #2a0a35 100%)" }}
     >
-      <h2 className="z-10 mb-2 text-center font-display text-3xl text-rose md:text-5xl">
+      <h2 className="z-10 mb-1 text-center font-display text-3xl text-rose md:text-5xl">
         Here is your next surprise 🎁
       </h2>
-      <p className="z-10 mb-8 text-center font-script text-2xl text-blush">Our moments, frozen in time</p>
+      <p className="z-10 mb-6 text-center font-script text-2xl text-blush">Swipe through our moments</p>
 
-      <div className="z-10 grid max-w-5xl grid-cols-2 gap-4 sm:gap-6 md:grid-cols-5">
-        {items.slice(0, 5).map((p, i) => {
-          const rot = [-5, 4, -2, 5, -4][i] ?? 0;
+      <div className="relative z-10 h-[360px] w-[280px] sm:h-[420px] sm:w-[320px]">
+        {order.map((idx, stackPos) => {
+          const total = order.length;
+          const isTop = stackPos === 0;
+          const depth = stackPos;
+          const baseTransform = `translate(0px, ${depth * 8}px) scale(${1 - depth * 0.04}) rotate(${depth % 2 === 0 ? -2 : 2}deg)`;
+          const dragTransform = isTop && drag
+            ? `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x / 18}deg)`
+            : baseTransform;
+          const p = items[idx];
           return (
-            <button
-              key={i}
-              onClick={() => p.url && setLightbox(p.url)}
-              className={`polaroid photo-pop-${i + 1} block`}
-              style={{ "--polaroid-rotate": `${rot}deg` } as CSSProperties}
+            <div
+              key={idx}
+              onPointerDown={isTop ? onPointerDown : undefined}
+              onPointerMove={isTop ? onPointerMove : undefined}
+              onPointerUp={isTop ? onPointerUp : undefined}
+              onPointerCancel={isTop ? onPointerUp : undefined}
+              className="polaroid absolute inset-0 select-none"
+              style={{
+                transform: dragTransform,
+                transition: drag && isTop ? "none" : "transform 0.45s cubic-bezier(.2,.8,.2,1)",
+                zIndex: total - depth,
+                opacity: 1,
+                cursor: isTop ? "grab" : "default",
+                touchAction: "none",
+              } as CSSProperties}
             >
-              <div className="h-32 w-32 overflow-hidden bg-secondary sm:h-36 sm:w-36 md:h-40 md:w-40">
+              <div className="h-[260px] w-full overflow-hidden bg-secondary sm:h-[320px]">
                 {p.url ? (
-                  <img src={p.url} alt={p.caption} className="h-full w-full object-cover" />
+                  <img src={p.url} alt={p.caption} className="h-full w-full object-cover" draggable={false} />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-4xl text-rose">💖</div>
+                  <div className="flex h-full w-full items-center justify-center text-6xl text-rose">💖</div>
                 )}
               </div>
-              <p className="mt-2 text-center font-script text-lg text-[#3a2410]">{p.caption}</p>
-            </button>
+              <p className="mt-3 text-center font-script text-xl text-[#3a2410]">{p.caption}</p>
+            </div>
           );
         })}
       </div>
 
-      {lightbox && (
-        <div
-          onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-black/80 p-4 backdrop-blur"
+      <div className="z-10 mt-6 flex items-center gap-4">
+        <button
+          onClick={swipe}
+          className="rounded-full border border-rose px-5 py-2 text-sm text-rose transition hover:bg-rose hover:text-background"
         >
-          <img src={lightbox} alt="memory" className="max-h-[90vh] max-w-full rounded-lg shadow-2xl" />
-        </div>
-      )}
+          Next photo →
+        </button>
+        <span className="text-xs text-muted-foreground">Swipe or tap</span>
+      </div>
 
-      <PageNextButton onClick={onNext} label="Next surprise →" />
+      <PageNextButton onClick={onNext} label="One more surprise →" />
     </section>
   );
 }
 
-/* ============ 7 — Teaser: coming up next ============ */
+/* ============ 7 — Teaser ============ */
 function SectionTeaser({ onNext }: { onNext: () => void }) {
   return (
     <section
@@ -394,22 +442,15 @@ function SectionTeaser({ onNext }: { onNext: () => void }) {
   );
 }
 
-/* ============ 8 — Letter scroll: tap or scroll to unroll ============ */
+/* ============ 8 — Letter with burning edges, tall & narrow ============ */
 function SectionLetter({
-  letter,
-  extra,
-  name,
+  letter, extra, name,
 }: { letter: string; extra: string; name: string }) {
   const [open, setOpen] = useState(false);
 
-  // open on wheel/scroll/touch within the section while still closed
   useEffect(() => {
     if (open) return;
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY > 4) {
-        setOpen(true);
-      }
-    };
+    const onWheel = (e: WheelEvent) => { if (e.deltaY > 4) setOpen(true); };
     let touchStartY = 0;
     const onTouchStart = (e: TouchEvent) => (touchStartY = e.touches[0].clientY);
     const onTouchMove = (e: TouchEvent) => {
@@ -436,21 +477,18 @@ function SectionLetter({
 
   return (
     <section
-      className="page-section flex flex-col items-center justify-center px-4 py-10"
+      className="page-section flex flex-col items-center justify-center px-4 py-8"
       style={{ background: "linear-gradient(180deg, #2a0a35 0%, #1a0520 100%)" }}
     >
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-10">
-        <span className="text-[24rem]">💖</span>
+        <span className="text-[20rem]">💖</span>
       </div>
 
-      <h2 className="z-10 mb-6 font-script text-4xl text-rose md:text-6xl">A Letter for {name} 💌</h2>
+      <h2 className="z-10 mb-4 font-script text-4xl text-rose md:text-5xl">A Letter for {name} 💌</h2>
 
       {!open ? (
-        <button
-          onClick={() => setOpen(true)}
-          className="z-10 flex flex-col items-center gap-4"
-        >
-          <div className="burning-scroll px-10 py-12 text-center">
+        <button onClick={() => setOpen(true)} className="z-10 flex flex-col items-center gap-4">
+          <div className="burning-scroll px-8 py-10 text-center">
             <p className="burn-in-text font-script text-3xl text-[#3a2410]">Tap or scroll</p>
             <p className="burn-in-text font-script text-2xl text-[#5a3418]" style={{ animationDelay: "0.3s" }}>
               to open the letter ↓
@@ -459,7 +497,7 @@ function SectionLetter({
         </button>
       ) : (
         <>
-          <div className="parchment relative z-10 max-h-[60vh] w-full max-w-2xl overflow-y-auto rounded-lg px-8 py-10 animate-[fade-in_0.6s_ease-out]">
+          <div className="parchment burning-edges relative z-10 h-[72vh] max-h-[760px] w-full max-w-md overflow-y-auto rounded-lg px-8 py-12 animate-[fade-in_0.6s_ease-out]">
             <span className="absolute right-4 top-3 text-3xl">🪶</span>
             <p className="whitespace-pre-line font-script text-xl leading-relaxed md:text-2xl">{letter}</p>
             {extra && (
@@ -472,7 +510,7 @@ function SectionLetter({
 
           <button
             onClick={share}
-            className="z-10 mt-8 rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display font-bold text-background shadow-lg transition hover:scale-105"
+            className="z-10 mt-6 rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display font-bold text-background shadow-lg transition hover:scale-105"
           >
             Share This Surprise 🎁
           </button>
@@ -486,7 +524,7 @@ function PageNextButton({ onClick, label = "Next →" }: { onClick: () => void; 
   return (
     <button
       onClick={onClick}
-      className="z-20 mt-8 rounded-full border border-rose bg-background/60 px-6 py-3 text-sm text-rose backdrop-blur transition hover:bg-rose hover:text-background"
+      className="z-20 mt-6 rounded-full border border-rose bg-background/60 px-6 py-3 text-sm text-rose backdrop-blur transition hover:bg-rose hover:text-background"
     >
       {label}
     </button>
