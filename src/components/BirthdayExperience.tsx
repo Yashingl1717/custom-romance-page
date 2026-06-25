@@ -327,202 +327,76 @@ function SectionBouquet({ onNext }: { onNext: () => void }) {
 function SectionPhotos({
   photos: initial, onNext,
 }: { photos: { url: string; caption: string }[]; onNext: () => void }) {
-  const [items, setItems] = useState<{ url: string; caption: string }[]>(
-    initial.length ? initial : Array.from({ length: 5 }, (_, i) => ({ url: "", caption: `Our Memory ${i + 1}` })),
-  );
-  const [order, setOrder] = useState(items.map((_, i) => i));
-  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
-  const [editing, setEditing] = useState(false);
-  const startRef = useRef<{ x: number; y: number } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [pendingIdx, setPendingIdx] = useState<number | null>(null);
+  const visible = (initial || []).filter((p) => p.url);
+  const [idx, setIdx] = useState(0);
 
-  const persist = (next: { url: string; caption: string }[]) => {
-    const current = loadConfig();
-    saveConfig({ ...current, photos: next.filter((p) => p.url || p.caption.trim()) });
-    window.dispatchEvent(new Event("storage"));
-  };
-
-  useEffect(() => { setOrder(items.map((_, i) => i)); }, [items.length]);
-
-  const swipe = () => {
-    setOrder((o) => [...o.slice(1), o[0]]);
-    setDrag(null);
-    startRef.current = null;
-  };
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (editing) return;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    startRef.current = { x: e.clientX, y: e.clientY };
-    setDrag({ x: 0, y: 0 });
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!startRef.current) return;
-    setDrag({ x: e.clientX - startRef.current.x, y: e.clientY - startRef.current.y });
-  };
-  const onPointerUp = () => {
-    if (!drag) return;
-    if (Math.abs(drag.x) > 110) swipe();
-    else { setDrag(null); startRef.current = null; }
-  };
-
-  const handleFile = (file: File, idx: number) => {
-    if (!file.type.startsWith("image/")) { toast.error("Pick an image file"); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const next = [...items];
-      next[idx] = { ...next[idx], url: String(reader.result) };
-      setItems(next);
-      persist(next);
-      toast.success("Photo added 💕");
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const triggerUpload = (idx: number) => {
-    setPendingIdx(idx);
-    fileInputRef.current?.click();
-  };
-
-  const removePhoto = (idx: number) => {
-    const next = [...items];
-    next[idx] = { ...next[idx], url: "" };
-    setItems(next);
-    persist(next);
-  };
-
-  const updateCaption = (idx: number, caption: string) => {
-    const next = [...items];
-    next[idx] = { ...next[idx], caption };
-    setItems(next);
-    persist(next);
-  };
-
-  const addSlot = () => {
-    if (items.length >= 10) { toast.error("Max 10 photos"); return; }
-    const next = [...items, { url: "", caption: `Our Memory ${items.length + 1}` }];
-    setItems(next);
-    persist(next);
-  };
+  const count = visible.length;
+  const goPrev = () => count && setIdx((i) => (i - 1 + count) % count);
+  const goNext = () => count && setIdx((i) => (i + 1) % count);
 
   return (
     <section
       className="page-section flex flex-col items-center justify-center px-4 py-8"
       style={{ background: "linear-gradient(180deg, #1a0520 0%, #2a0a35 100%)" }}
     >
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file && pendingIdx !== null) handleFile(file, pendingIdx);
-          e.target.value = "";
-        }}
-      />
-
       <h2 className="z-10 mb-1 text-center font-display text-3xl text-rose md:text-5xl">
         Here is your next surprise 🎁
       </h2>
-      <p className="z-10 mb-4 text-center font-script text-2xl text-blush">Swipe through our moments</p>
+      <p className="z-10 mb-6 text-center font-script text-2xl text-blush">Our moments together</p>
 
-      {!SHARED && (
-        <div className="z-10 mb-3 flex flex-wrap items-center justify-center gap-2">
-          <button
-            onClick={() => setEditing((v) => !v)}
-            className={`rounded-full border border-rose px-4 py-1.5 text-xs transition ${editing ? "bg-rose text-background" : "text-rose hover:bg-rose/10"}`}
-          >
-            {editing ? "Done editing" : "✎ Edit photos"}
-          </button>
-          {editing && (
-            <button
-              onClick={addSlot}
-              className="rounded-full border border-accent px-4 py-1.5 text-xs text-accent hover:bg-accent/10"
+      {count === 0 ? (
+        <div className="z-10 flex h-[60vh] w-full items-center justify-center">
+          <span className="text-8xl">💖</span>
+        </div>
+      ) : (
+        <div className="relative z-10 flex w-full max-w-3xl flex-col items-center">
+          <div className="relative w-full overflow-hidden">
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${idx * 100}%)` }}
             >
-              + Add slot
-            </button>
+              {visible.map((p, i) => (
+                <div key={i} className="flex w-full shrink-0 flex-col items-center px-2">
+                  <div className="h-[55vh] w-full overflow-hidden rounded-2xl bg-secondary shadow-2xl">
+                    <img src={p.url} alt={p.caption} className="h-full w-full object-cover" draggable={false} />
+                  </div>
+                  {p.caption && (
+                    <p className="mt-4 text-center font-script text-2xl text-blush">{p.caption}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {count > 1 && (
+              <>
+                <button
+                  onClick={goPrev}
+                  aria-label="Previous"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-background/70 px-4 py-3 text-2xl text-rose backdrop-blur hover:bg-rose hover:text-background"
+                >‹</button>
+                <button
+                  onClick={goNext}
+                  aria-label="Next"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-background/70 px-4 py-3 text-2xl text-rose backdrop-blur hover:bg-rose hover:text-background"
+                >›</button>
+              </>
+            )}
+          </div>
+
+          {count > 1 && (
+            <div className="mt-5 flex gap-2">
+              {visible.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setIdx(i)}
+                  aria-label={`Go to photo ${i + 1}`}
+                  className={`h-2.5 rounded-full transition-all ${i === idx ? "w-8 bg-rose" : "w-2.5 bg-rose/30"}`}
+                />
+              ))}
+            </div>
           )}
         </div>
       )}
-
-      <div className="relative z-10 h-[380px] w-[280px] sm:h-[440px] sm:w-[320px]">
-        {order.map((idx, stackPos) => {
-          const total = order.length;
-          const isTop = stackPos === 0;
-          const depth = stackPos;
-          const baseTransform = `translate(0px, ${depth * 8}px) scale(${1 - depth * 0.04}) rotate(${depth % 2 === 0 ? -2 : 2}deg)`;
-          const dragTransform = isTop && drag
-            ? `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x / 18}deg)`
-            : baseTransform;
-          const p = items[idx];
-          return (
-            <div
-              key={idx}
-              onPointerDown={isTop ? onPointerDown : undefined}
-              onPointerMove={isTop ? onPointerMove : undefined}
-              onPointerUp={isTop ? onPointerUp : undefined}
-              onPointerCancel={isTop ? onPointerUp : undefined}
-              className="polaroid absolute inset-0 select-none"
-              style={{
-                transform: dragTransform,
-                transition: drag && isTop ? "none" : "transform 0.45s cubic-bezier(.2,.8,.2,1)",
-                zIndex: total - depth,
-                cursor: isTop && !editing ? "grab" : "default",
-                touchAction: "none",
-              } as CSSProperties}
-            >
-              <div className="relative h-[260px] w-full overflow-hidden bg-secondary sm:h-[320px]">
-                {p.url ? (
-                  <img src={p.url} alt={p.caption} className="h-full w-full object-cover" draggable={false} />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => isTop && triggerUpload(idx)}
-                    className="flex h-full w-full flex-col items-center justify-center gap-2 text-rose"
-                  >
-                    <span className="text-6xl">📷</span>
-                    {isTop && <span className="text-xs">Tap to add photo</span>}
-                  </button>
-                )}
-                {isTop && editing && p.url && (
-                  <div className="absolute right-2 top-2 flex gap-1">
-                    <button
-                      onClick={() => triggerUpload(idx)}
-                      className="rounded-full bg-background/80 px-2 py-1 text-[10px] text-rose backdrop-blur"
-                    >Replace</button>
-                    <button
-                      onClick={() => removePhoto(idx)}
-                      className="rounded-full bg-background/80 px-2 py-1 text-[10px] text-rose backdrop-blur"
-                    >Remove</button>
-                  </div>
-                )}
-              </div>
-              {isTop && editing ? (
-                <input
-                  value={p.caption}
-                  onChange={(e) => updateCaption(idx, e.target.value)}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="mt-3 w-full bg-transparent text-center font-script text-xl text-[#3a2410] outline-none"
-                />
-              ) : (
-                <p className="mt-3 text-center font-script text-xl text-[#3a2410]">{p.caption}</p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="z-10 mt-6 flex items-center gap-4">
-        <button
-          onClick={swipe}
-          className="rounded-full border border-rose px-5 py-2 text-sm text-rose transition hover:bg-rose hover:text-background"
-        >
-          Next photo →
-        </button>
-        <span className="text-xs text-muted-foreground">Swipe or tap</span>
-      </div>
 
       <PageNextButton onClick={onNext} label={MYSTERY_NEXT} />
     </section>
