@@ -86,12 +86,13 @@ function Admin() {
     };
     saveConfig(cleaned);
     const url = generateShareUrl(cleaned);
+    console.log('Generated share URL:', url);
     setShareUrl(url);
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("✅ Link copied! Send this to her 💌");
+      toast.success('✅ Share link copied! Send this to her 💌');
     } catch {
-      toast.info("Copy the link manually from the box below 👇");
+      toast.info('Copy the link from the box below 👇');
     }
   };
 
@@ -131,12 +132,26 @@ function Admin() {
             <p className="text-xs text-muted-foreground">Write from your heart — your feelings, favourite memories, what you love about her...</p>
             <textarea
               value={cfg.letter}
-              onChange={(e) => { setCfg({ ...cfg, letter: e.target.value }); setCharCount(e.target.value.length); }}
+              onChange={(e) => {
+                setCfg({ ...cfg, letter: e.target.value });
+                setCharCount(e.target.value.length);
+              }}
               rows={14}
-              placeholder="Dear [her name],&#10;&#10;Write everything you feel here...&#10;&#10;With all my love ❤️"
-              className="input-field resize-y font-script text-lg leading-relaxed"
+              placeholder="Write your heartfelt message here..."
+              style={{
+                width: '100%',
+                background: 'transparent',
+                border: '1px solid var(--rose)',
+                borderRadius: '0.5rem',
+                padding: '0.75rem 1rem',
+                color: 'var(--foreground)',
+                fontSize: '1rem',
+                lineHeight: '1.75',
+                resize: 'vertical',
+                outline: 'none',
+                fontFamily: 'Georgia, serif',
+              }}
             />
-            <p className="text-xs text-muted-foreground">Appears in beautiful handwriting on the parchment letter page 💌</p>
           </div>
 
           <div className="space-y-2">
@@ -157,6 +172,17 @@ function Admin() {
             <p className="text-muted-foreground"><span className="text-foreground font-medium">Upload from device</span> — works on YOUR device only, won't show on her device.</p>
             <p className="text-muted-foreground"><span className="text-foreground font-medium">Imgur URL ✅</span> — go to <a href="https://imgur.com" target="_blank" rel="noreferrer" className="text-rose underline">imgur.com</a>, upload photo (no account needed), right-click → Copy image address, paste below. This WORKS in share link!</p>
           </div>
+
+          <div className="rounded-lg border border-border bg-background/40 p-3 text-xs space-y-1">
+            <p className="font-bold text-blush mb-1">Slot status:</p>
+            {photos.slice(0, 5).map((p, i) => (
+              <p key={i} className={p.url ? "text-green-400" : "text-muted-foreground"}>
+                Slot {i + 1}: {p.url ? (p.url.startsWith("data:") ? "✅ Photo added (device-only)" : "✅ Photo added") : "⬜ Empty"}
+              </p>
+            ))}
+          </div>
+
+
 
           {photos.slice(0, 5).map((p, i) => (
             <div key={i} className="space-y-2 rounded-xl border border-border p-4">
