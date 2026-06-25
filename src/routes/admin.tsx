@@ -131,12 +131,26 @@ function Admin() {
             <p className="text-xs text-muted-foreground">Write from your heart — your feelings, favourite memories, what you love about her...</p>
             <textarea
               value={cfg.letter}
-              onChange={(e) => { setCfg({ ...cfg, letter: e.target.value }); setCharCount(e.target.value.length); }}
+              onChange={(e) => {
+                setCfg({ ...cfg, letter: e.target.value });
+                setCharCount(e.target.value.length);
+              }}
               rows={14}
-              placeholder="Dear [her name],&#10;&#10;Write everything you feel here...&#10;&#10;With all my love ❤️"
-              className="input-field resize-y font-script text-lg leading-relaxed"
+              placeholder="Write your heartfelt message here..."
+              style={{
+                width: '100%',
+                background: 'transparent',
+                border: '1px solid var(--rose)',
+                borderRadius: '0.5rem',
+                padding: '0.75rem 1rem',
+                color: 'var(--foreground)',
+                fontSize: '1rem',
+                lineHeight: '1.75',
+                resize: 'vertical',
+                outline: 'none',
+                fontFamily: 'Georgia, serif',
+              }}
             />
-            <p className="text-xs text-muted-foreground">Appears in beautiful handwriting on the parchment letter page 💌</p>
           </div>
 
           <div className="space-y-2">
