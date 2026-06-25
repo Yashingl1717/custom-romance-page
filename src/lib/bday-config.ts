@@ -44,13 +44,14 @@ export function loadConfig(): BdayConfig {
   if (typeof window === "undefined") return DEFAULT_CONFIG;
 
   const hash = window.location.hash;
-  if (hash.startsWith("#data=")) {
+  if (hash.startsWith('#data=')) {
     try {
       const encoded = hash.slice(6);
-      const parsed = JSON.parse(decodeURIComponent(atob(encoded)));
+      const json = decodeURIComponent(escape(atob(encoded)));
+      const parsed = JSON.parse(json);
       return { ...DEFAULT_CONFIG, ...parsed };
-    } catch {
-      /* fall through */
+    } catch (e) {
+      console.error('loadConfig decode failed', e);
     }
   }
 
