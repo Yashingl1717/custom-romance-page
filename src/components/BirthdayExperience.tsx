@@ -669,11 +669,11 @@ function SectionLetter({
   );
 }
 
-function PageNextButton({ onClick, label = "Next →" }: { onClick: () => void; label?: string }) {
+function PageNextButton({ onClick, label = MYSTERY_NEXT }: { onClick: () => void; label?: string }) {
   return (
     <button
       onClick={onClick}
-      className="z-20 mt-6 rounded-full border border-rose bg-background/60 px-6 py-3 text-sm text-rose backdrop-blur transition hover:bg-rose hover:text-background"
+      className="z-20 mt-6 rounded-full border border-rose bg-background/60 px-7 py-3 text-sm font-display text-rose backdrop-blur transition hover:bg-rose hover:text-background hover:shadow-[0_0_20px_var(--rose)] animate-pulse"
     >
       {label}
     </button>
