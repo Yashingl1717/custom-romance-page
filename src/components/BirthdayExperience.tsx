@@ -577,10 +577,12 @@ function SectionLetter({
 
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied! Share the surprise 🎁");
+      const cfg = loadConfig();
+      const url = generateShareUrl(cfg);
+      await navigator.clipboard.writeText(url);
+      toast.success("Share link copied! Send it to her 🎁");
     } catch {
-      toast.error("Couldn't copy link");
+      toast.error("Couldn't copy — try from Admin page");
     }
   };
 
