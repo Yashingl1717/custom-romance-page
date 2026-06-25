@@ -86,12 +86,13 @@ function Admin() {
     };
     saveConfig(cleaned);
     const url = generateShareUrl(cleaned);
+    console.log('Generated share URL:', url);
     setShareUrl(url);
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("✅ Link copied! Send this to her 💌");
+      toast.success('✅ Share link copied! Send this to her 💌');
     } catch {
-      toast.info("Copy the link manually from the box below 👇");
+      toast.info('Copy the link from the box below 👇');
     }
   };
 
