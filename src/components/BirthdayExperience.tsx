@@ -288,9 +288,9 @@ function SectionBirthday({
           <p className="gold-sparkle font-display text-2xl font-bold">Wish granted ✨</p>
           <button
             onClick={onNext}
-            className="rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_28px_var(--rose)] transition hover:scale-105"
+            className="rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_28px_var(--rose)] transition hover:scale-105 animate-pulse"
           >
-            Open bouquet →
+            {MYSTERY_NEXT}
           </button>
         </div>
       )}
