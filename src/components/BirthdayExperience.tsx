@@ -428,22 +428,24 @@ function SectionPhotos({
       </h2>
       <p className="z-10 mb-4 text-center font-script text-2xl text-blush">Swipe through our moments</p>
 
-      <div className="z-10 mb-3 flex flex-wrap items-center justify-center gap-2">
-        <button
-          onClick={() => setEditing((v) => !v)}
-          className={`rounded-full border border-rose px-4 py-1.5 text-xs transition ${editing ? "bg-rose text-background" : "text-rose hover:bg-rose/10"}`}
-        >
-          {editing ? "Done editing" : "✎ Edit photos"}
-        </button>
-        {editing && (
+      {!SHARED && (
+        <div className="z-10 mb-3 flex flex-wrap items-center justify-center gap-2">
           <button
-            onClick={addSlot}
-            className="rounded-full border border-accent px-4 py-1.5 text-xs text-accent hover:bg-accent/10"
+            onClick={() => setEditing((v) => !v)}
+            className={`rounded-full border border-rose px-4 py-1.5 text-xs transition ${editing ? "bg-rose text-background" : "text-rose hover:bg-rose/10"}`}
           >
-            + Add slot
+            {editing ? "Done editing" : "✎ Edit photos"}
           </button>
-        )}
-      </div>
+          {editing && (
+            <button
+              onClick={addSlot}
+              className="rounded-full border border-accent px-4 py-1.5 text-xs text-accent hover:bg-accent/10"
+            >
+              + Add slot
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="relative z-10 h-[380px] w-[280px] sm:h-[440px] sm:w-[320px]">
         {order.map((idx, stackPos) => {
