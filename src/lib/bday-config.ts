@@ -24,20 +24,19 @@ export function isSharedView(): boolean {
 
 /** Encode config into a shareable URL. Base64 photos are stripped (too large). */
 export function generateShareUrl(cfg: BdayConfig): string {
-  const shareable: BdayConfig = {
-    ...cfg,
-    photos: cfg.photos
-      .map((p) => ({
-        url: p.url.startsWith("data:") ? "" : p.url,
-        caption: p.caption,
-      }))
-      .filter((p) => p.url || p.caption),
-  };
   try {
-    const encoded = btoa(encodeURIComponent(JSON.stringify(shareable)));
-    return `${window.location.origin}/#data=${encoded}`;
-  } catch {
-    return window.location.origin + "/";
+    const clean = {
+      name: cfg.name || '',
+      letter: cfg.letter || '',
+      extraMessage: cfg.extraMessage || '',
+      photos: (cfg.photos || []).filter((p) => p.url && !p.url.startsWith('data:')),
+    };
+    const json = JSON.stringify(clean);
+    const encoded = btoa(unescape(encodeURIComponent(json)));
+    return window.location.origin + '/#data=' + encoded;
+  } catch (e) {
+    console.error('generateShareUrl failed', e);
+    return window.location.origin + '/';
   }
 }
 
