@@ -524,7 +524,7 @@ function SectionPhotos({
         <span className="text-xs text-muted-foreground">Swipe or tap</span>
       </div>
 
-      <PageNextButton onClick={onNext} label="One more surprise →" />
+      <PageNextButton onClick={onNext} label={MYSTERY_NEXT} />
     </section>
   );
 }
