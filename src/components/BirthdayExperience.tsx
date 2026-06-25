@@ -1,13 +1,15 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useBdayConfig } from "@/lib/use-bday-config";
-import { saveConfig, loadConfig } from "@/lib/bday-config";
+import { saveConfig, loadConfig, generateShareUrl, isSharedView } from "@/lib/bday-config";
 import { playHappyBirthday } from "@/lib/happy-birthday-audio";
 import { FloatingPetals } from "@/components/FloatingPetals";
 import cakeImg from "@/assets/cake.png";
 import bouquetImg from "@/assets/bouquet.png";
 import parchmentImg from "@/assets/parchment.png";
 
+const SHARED = typeof window !== "undefined" && isSharedView();
+const MYSTERY_NEXT = "✨ Ready for Your Next Surprise? ✨";
 const PAGE_COUNT = 8;
 
 export function BirthdayExperience() {
@@ -99,11 +101,11 @@ function SectionTap({ name, onNext }: { name: string; onNext: () => void }) {
             </div>
           ) : (
             <button
-              onClick={() => setEditing(true)}
-              className="font-script text-3xl text-blush underline decoration-rose/50 underline-offset-4"
-              title="Tap to edit name"
+              onClick={() => !SHARED && setEditing(true)}
+              className={`font-script text-3xl text-blush ${!SHARED ? "underline decoration-rose/50 underline-offset-4" : ""}`}
+              title={!SHARED ? "Tap to edit name" : undefined}
             >
-              {name} ✎
+              {name}{!SHARED && " ✎"}
             </button>
           )}
         </div>
@@ -286,9 +288,9 @@ function SectionBirthday({
           <p className="gold-sparkle font-display text-2xl font-bold">Wish granted ✨</p>
           <button
             onClick={onNext}
-            className="rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_28px_var(--rose)] transition hover:scale-105"
+            className="rounded-full bg-gradient-to-r from-rose to-accent px-8 py-3 font-display text-lg font-bold text-background shadow-[0_0_28px_var(--rose)] transition hover:scale-105 animate-pulse"
           >
-            Open bouquet →
+            {MYSTERY_NEXT}
           </button>
         </div>
       )}
@@ -316,7 +318,7 @@ function SectionBouquet({ onNext }: { onNext: () => void }) {
         Roses, lilies, tulips, peonies & sunshine — every flower says "I love you" 💕
       </p>
 
-      <PageNextButton onClick={onNext} label="Photos surprise →" />
+      <PageNextButton onClick={onNext} label={MYSTERY_NEXT} />
     </section>
   );
 }
@@ -426,22 +428,24 @@ function SectionPhotos({
       </h2>
       <p className="z-10 mb-4 text-center font-script text-2xl text-blush">Swipe through our moments</p>
 
-      <div className="z-10 mb-3 flex flex-wrap items-center justify-center gap-2">
-        <button
-          onClick={() => setEditing((v) => !v)}
-          className={`rounded-full border border-rose px-4 py-1.5 text-xs transition ${editing ? "bg-rose text-background" : "text-rose hover:bg-rose/10"}`}
-        >
-          {editing ? "Done editing" : "✎ Edit photos"}
-        </button>
-        {editing && (
+      {!SHARED && (
+        <div className="z-10 mb-3 flex flex-wrap items-center justify-center gap-2">
           <button
-            onClick={addSlot}
-            className="rounded-full border border-accent px-4 py-1.5 text-xs text-accent hover:bg-accent/10"
+            onClick={() => setEditing((v) => !v)}
+            className={`rounded-full border border-rose px-4 py-1.5 text-xs transition ${editing ? "bg-rose text-background" : "text-rose hover:bg-rose/10"}`}
           >
-            + Add slot
+            {editing ? "Done editing" : "✎ Edit photos"}
           </button>
-        )}
-      </div>
+          {editing && (
+            <button
+              onClick={addSlot}
+              className="rounded-full border border-accent px-4 py-1.5 text-xs text-accent hover:bg-accent/10"
+            >
+              + Add slot
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="relative z-10 h-[380px] w-[280px] sm:h-[440px] sm:w-[320px]">
         {order.map((idx, stackPos) => {
@@ -520,7 +524,7 @@ function SectionPhotos({
         <span className="text-xs text-muted-foreground">Swipe or tap</span>
       </div>
 
-      <PageNextButton onClick={onNext} label="One more surprise →" />
+      <PageNextButton onClick={onNext} label={MYSTERY_NEXT} />
     </section>
   );
 }
@@ -573,10 +577,12 @@ function SectionLetter({
 
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied! Share the surprise 🎁");
+      const cfg = loadConfig();
+      const url = generateShareUrl(cfg);
+      await navigator.clipboard.writeText(url);
+      toast.success("Share link copied! Send it to her 🎁");
     } catch {
-      toast.error("Couldn't copy link");
+      toast.error("Couldn't copy — try from Admin page");
     }
   };
 
@@ -663,11 +669,11 @@ function SectionLetter({
   );
 }
 
-function PageNextButton({ onClick, label = "Next →" }: { onClick: () => void; label?: string }) {
+function PageNextButton({ onClick, label = MYSTERY_NEXT }: { onClick: () => void; label?: string }) {
   return (
     <button
       onClick={onClick}
-      className="z-20 mt-6 rounded-full border border-rose bg-background/60 px-6 py-3 text-sm text-rose backdrop-blur transition hover:bg-rose hover:text-background"
+      className="z-20 mt-6 rounded-full border border-rose bg-background/60 px-7 py-3 text-sm font-display text-rose backdrop-blur transition hover:bg-rose hover:text-background hover:shadow-[0_0_20px_var(--rose)] animate-pulse"
     >
       {label}
     </button>
