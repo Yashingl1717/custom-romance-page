@@ -101,11 +101,11 @@ function SectionTap({ name, onNext }: { name: string; onNext: () => void }) {
             </div>
           ) : (
             <button
-              onClick={() => setEditing(true)}
-              className="font-script text-3xl text-blush underline decoration-rose/50 underline-offset-4"
-              title="Tap to edit name"
+              onClick={() => !SHARED && setEditing(true)}
+              className={`font-script text-3xl text-blush ${!SHARED ? "underline decoration-rose/50 underline-offset-4" : ""}`}
+              title={!SHARED ? "Tap to edit name" : undefined}
             >
-              {name} ✎
+              {name}{!SHARED && " ✎"}
             </button>
           )}
         </div>
