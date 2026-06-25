@@ -180,6 +180,9 @@ function Admin() {
                 Slot {i + 1}: {p.url ? (p.url.startsWith("data:") ? "✅ Photo added (device-only)" : "✅ Photo added") : "⬜ Empty"}
               </p>
             ))}
+          </div>
+
+
 
           {photos.slice(0, 5).map((p, i) => (
             <div key={i} className="space-y-2 rounded-xl border border-border p-4">
