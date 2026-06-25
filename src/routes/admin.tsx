@@ -173,6 +173,14 @@ function Admin() {
             <p className="text-muted-foreground"><span className="text-foreground font-medium">Imgur URL ✅</span> — go to <a href="https://imgur.com" target="_blank" rel="noreferrer" className="text-rose underline">imgur.com</a>, upload photo (no account needed), right-click → Copy image address, paste below. This WORKS in share link!</p>
           </div>
 
+          <div className="rounded-lg border border-border bg-background/40 p-3 text-xs space-y-1">
+            <p className="font-bold text-blush mb-1">Slot status:</p>
+            {photos.slice(0, 5).map((p, i) => (
+              <p key={i} className={p.url ? "text-green-400" : "text-muted-foreground"}>
+                Slot {i + 1}: {p.url ? (p.url.startsWith("data:") ? "✅ Photo added (device-only)" : "✅ Photo added") : "⬜ Empty"}
+              </p>
+            ))}
+
           {photos.slice(0, 5).map((p, i) => (
             <div key={i} className="space-y-2 rounded-xl border border-border p-4">
               <p className="text-xs font-bold text-blush uppercase tracking-widest">Photo {i + 1}</p>
