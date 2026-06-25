@@ -1,13 +1,15 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useBdayConfig } from "@/lib/use-bday-config";
-import { saveConfig, loadConfig } from "@/lib/bday-config";
+import { saveConfig, loadConfig, generateShareUrl, isSharedView } from "@/lib/bday-config";
 import { playHappyBirthday } from "@/lib/happy-birthday-audio";
 import { FloatingPetals } from "@/components/FloatingPetals";
 import cakeImg from "@/assets/cake.png";
 import bouquetImg from "@/assets/bouquet.png";
 import parchmentImg from "@/assets/parchment.png";
 
+const SHARED = typeof window !== "undefined" && isSharedView();
+const MYSTERY_NEXT = "✨ Ready for Your Next Surprise? ✨";
 const PAGE_COUNT = 8;
 
 export function BirthdayExperience() {
