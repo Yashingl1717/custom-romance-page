@@ -318,7 +318,7 @@ function SectionBouquet({ onNext }: { onNext: () => void }) {
         Roses, lilies, tulips, peonies & sunshine — every flower says "I love you" 💕
       </p>
 
-      <PageNextButton onClick={onNext} label="Photos surprise →" />
+      <PageNextButton onClick={onNext} label={MYSTERY_NEXT} />
     </section>
   );
 }
